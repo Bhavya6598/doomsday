@@ -27,6 +27,7 @@
       font-family: 'Cinzel', Georgia, serif;
       padding: 20px;
       overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
     }
 
     .container {
@@ -35,7 +36,7 @@
       background: rgba(5, 14, 10, 0.88);
       border: 1px solid rgba(74, 222, 128, 0.25);
       border-radius: 20px;
-      padding: 48px 28px;
+      padding: 48px 28px 40px;
       text-align: center;
       box-shadow: 0 30px 70px rgba(0, 0, 0, 0.85);
     }
@@ -124,8 +125,22 @@
       text-shadow: 0 0 16px rgba(16, 185, 129, 0.55);
     }
 
+    .tap-hint {
+      margin-top: 18px;
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(110, 231, 183, 0.55);
+      transition: opacity 0.6s ease;
+    }
+
+    .tap-hint.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
     @media (max-width: 480px) {
-      .container { padding: 36px 14px; }
+      .container { padding: 36px 14px 30px; }
       .doom-headline { letter-spacing: 0.06em; font-size: clamp(0.95rem, 4.3vw, 1.35rem); }
       .timer-grid { gap: 8px; }
       .time-box { padding: 14px 4px; }
@@ -133,8 +148,8 @@
   </style>
 </head>
 <body>
-  <audio id="clockAudio" src="tick.mp3" loop preload="auto"></audio>
-  <audio id="songAudio" src="song.mp3" preload="auto"></audio>
+  <audio id="clockAudio" src="tick.mp3" loop preload="auto" playsinline></audio>
+  <audio id="songAudio" src="song.mp3" preload="auto" playsinline></audio>
 
   <div class="container" id="cardContainer">
     <h1 class="doom-headline" id="mainText">DOOMSDAY IS COMING.</h1>
@@ -159,13 +174,12 @@
     </div>
 
     <p class="devious-quote" id="footerQuote">“Something's coming. Something we may not be able to deter.”</p>
+    <div class="tap-hint" id="tapHint">Tap anywhere for sound</div>
   </div>
 
   <script>
-    // Target: December 20, 2026 at 6:30 PM IST (UTC+05:30)
     const targetMs = new Date("2026-12-20T18:30:00+05:30").getTime();
 
-    // Exact ordered Doom quote rotation (changes every minute at :00)
     const doomQuotes = [
       "“Something's coming. Something we may not be able to deter.”",
       "“Hell answers to me... For I am DOOM.”",
@@ -177,18 +191,22 @@
 
     const clockAudio = document.getElementById("clockAudio");
     const songAudio = document.getElementById("songAudio");
+    const tapHint = document.getElementById("tapHint");
 
     let audioUnlocked = false;
     let lastMinuteBucket = null;
 
-    clockAudio.volume = 0.8;
-    songAudio.volume = 0.6;
+    clockAudio.volume = 0.85;
+    songAudio.volume = 0.65;
 
     function unlockAudio() {
       if (audioUnlocked || targetMs - Date.now() <= 0) return;
 
       clockAudio.play().then(() => {
         audioUnlocked = true;
+        tapHint.textContent = "Sound enabled";
+        setTimeout(() => tapHint.classList.add("hidden"), 1200);
+
         songAudio.muted = true;
         songAudio.play().then(() => {
           songAudio.pause();
@@ -202,7 +220,7 @@
 
     window.addEventListener("load", unlockAudio);
     document.addEventListener("click", unlockAudio);
-    document.addEventListener("touchstart", unlockAudio);
+    document.addEventListener("touchend", unlockAudio);
 
     function advanceQuote() {
       quoteIndex = (quoteIndex + 1) % doomQuotes.length;
@@ -230,6 +248,7 @@
         const footerQuote = document.getElementById("footerQuote");
         footerQuote.textContent = "“No mercy. No second chances.”";
         footerQuote.classList.add("finale-quote");
+        tapHint.classList.add("hidden");
 
         clockAudio.pause();
         songAudio.pause();
@@ -247,7 +266,6 @@
       document.getElementById("minutes").textContent = String(minutes).padStart(2, "0");
       document.getElementById("seconds").textContent = String(seconds).padStart(2, "0");
 
-      // Every time seconds hits 00 (minute rollover): advance to the next Doom quote & play the 13s song
       const minuteBucket = Math.floor(totalSeconds / 60);
       if (seconds === 0 && lastMinuteBucket !== minuteBucket) {
         lastMinuteBucket = minuteBucket;
